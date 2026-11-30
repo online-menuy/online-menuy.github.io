@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منوی حرفه‌ای - با قابلیت نمایش خواص</title>
+    <style>
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Tahoma', sans-serif; margin: 0; padding: 0; background-color: #0f172a; direction: rtl; }
+
+        header { position: relative; height: 220px; overflow: hidden; display: flex; flex-direction: column; justify-content: center; align-items: center; color: #fff; }
+        header video { position: absolute; top: 50%; left: 50%; min-width: 100%; min-height: 100%; width: auto; height: auto; z-index: 1; transform: translate(-50%, -50%); object-fit: cover; }
+        header::after { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 25, 47, 0.65); z-index: 2; }
+        .header-content { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; }
+        header img { width: 75px; height: 75px; border-radius: 50%; object-fit: cover; border: 3px solid #00d2ff; background: #fff; }
+        header h1 { font-size: 22px; margin: 10px 0 0; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+
+        nav { position: sticky; top: 0; z-index: 1000; background-color: #0f172a; display: flex; overflow-x: auto; white-space: nowrap; padding: 12px 10px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+        nav::-webkit-scrollbar { display: none; }
+        nav button { flex-shrink: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.1); color: #cbd5e1; padding: 8px 16px; margin: 0 5px; border-radius: 25px; cursor: pointer; font-size: 14px; transition: all 0.3s ease; }
+        nav button.active { background: linear-gradient(135deg, #0284c7, #00d2ff); color: #fff; font-weight: bold; border-color: transparent; }
+
+        .section { position: relative; min-height: 100vh; padding: 50px 15px; display: flex; flex-direction: column; align-items: center; background-size: cover; background-position: center; background-attachment: fixed; }
+        .section::before { content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.75); z-index: 1; }
+        .section > * { position: relative; z-index: 2; }
+
+        .section-title { font-size: 24px; font-weight: bold; margin-bottom: 15px; color: #fff; border-bottom: 3px solid #00d2ff; padding-bottom: 8px; }
+
+        .ingredients-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-bottom: 30px;
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+        .ingredients-label { display: block; font-size: 14px; color: #00d2ff; font-weight: bold; margin-bottom: 5px; }
+        .ingredients-title { display: block; font-size: 18px; color: #fff; margin-bottom: 12px; font-weight: bold; }
+        .ingredients-list { font-size: 13px; color: #cbd5e1; line-height: 1.8; word-spacing: 4px; }
+
+        .items-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; width: 100%; max-width: 950px; }
+        
+        /* آیتم‌های منو با قابلیت کلیک */
+        .menu-item { 
+            background: rgba(255, 255, 255, 0.95); 
+            width: 160px; 
+            padding: 18px 12px; 
+            border-radius: 18px; 
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            text-align: center; 
+            opacity: 0; 
+            transform: translateY(30px); 
+            transition: opacity 0.7s ease-out, transform 0.7s ease-out, transform 0.3s ease; 
+            cursor: pointer;
+        }
+        .menu-item:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0, 210, 255, 0.4); }
+        .menu-item.visible { opacity: 1; transform: translateY(0); }
+        .item-image { width: 70px; height: 70px; border-radius: 50%; margin-bottom: 12px; object-fit: cover; border: 2px solid #0284c7; }
+        .item-name { font-size: 14px; font-weight: bold; margin-bottom: 8px; color: #0f172a; }
+        .item-price { color: #0284c7; font-size: 13px; font-weight: bold; }
+        .empty { color: #cbd5e1; font-size: 14px; background: rgba(0,0,0,0.5); padding: 10px 20px; border-radius: 10px; }
+
+        /* استایل پنجره پاپ‌آپ (Modal) برای نمایش خواص */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: #1e293b;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            width: 90%;
+            max-width: 380px;
+            border-radius: 20px;
+            padding: 25px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+        .modal-img {
+            width: 110px;
+            height: 110px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #00d2ff;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 210, 255, 0.3);
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        .modal-price {
+            font-size: 14px;
+            color: #00d2ff;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        .modal-properties-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            padding: 12px 15px;
+            width: 100%;
+            text-align: right;
+            margin-bottom: 20px;
+        }
+        .modal-prop-label {
+            font-size: 12px;
+            color: #94a3b8;
+            display: block;
+            margin-bottom: 5px;
+        }
+        .modal-prop-text {
+            font-size: 14px;
+            color: #f1f5f9;
+            line-height: 1.6;
+        }
+        .modal-close-btn {
+            background: linear-gradient(135deg, #0284c7, #00d2ff);
+            color: #fff;
+            border: none;
+            padding: 10px 30px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: opacity 0.2s;
+        }
+        .modal-close-btn:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+
+<header>
+    <video autoplay muted loop playsinline style="width: 427px !important; height: 100px !important; object-fit: contain;">
+        <source src="https://cdn.imgurl.ir/uploads/d487169_.mp4" type="video/mp4">
+    </video>
+    <div class="header-content">
+        <img src="https://cdn.imgurl.ir/uploads/x510860_.jpg" alt="لوگو">
+        <h1>ویتامین هلو</h1>
+    </div>
+</header>
+
+
+
+<nav id="category-nav"></nav>
+<div id="menu-content"></div>
+
+<!-- ساختار پنجره پاپ‌آپ (Modal) -->
+<div class="modal-overlay" id="itemModal" onclick="closeModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+        <img src="" id="modalImg" class="modal-img" alt="">
+        <div class="modal-title" id="modalTitle"></div>
+        <div class="modal-price" id="modalPrice"></div>
+        <div class="modal-properties-box">
+            <span class="modal-prop-label">خواص و توضیحات:</span>
+            <div class="modal-prop-text" id="modalProps"></div>
+        </div>
+        <button class="modal-close-btn" onclick="closeModalDirect()">بستن</button>
+    </div>
+</div>
+
+<script>
+    const categories = [
+        { name: 'ابمیوه طبیعی', bg: 'https://tiktarh.com/storage/old/2021/08/BG1004025www.tiktarh.com_.jpg' },
+        { name: 'معجون ها', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQHeeCER7vw4jpgrMeMgdHojvqyC2CSWGZquoBq5kvzH3Mi3CnkgUoLKtg&s=10' },
+        { name: 'بستنی', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxvFXXvmX9zOootrEj7epGT-dfbnjEXEaf3oBhsuLn1A&s=10' },
+        { name: 'پایه شیرموز مخصوص', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1TykpRdpd2LAiKrv0rybqvycRHGM1x2kVIw&s' },
+        { name: 'پایه شیر پر چرب', bg: 'https://baronak.com/wp-content/uploads/2021/12/shir-moz-khorma-min.jpg' },
+        { name: 'ویتامینه', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTzfbmzsWdf9eys2B7-Jx3HJGlKb1VBrQHpWbBi4QCLFg&s=10' },
+        { name: 'ذرت مکزیکی', bg: 'https://img-global.cpcdn.com/recipes/386414806041aac6/680x781cq80/%F0%9F%8C%BD%D8%B0%D8%B1%D8%AA-%D9%85%DA%A9%D8%B2%DB%8C%DA%A9%DB%8C-%F0%9F%8C%BD-%D8%AF%D8%B3%D8%AA%D9%88%D8%B1-%D8%A7%D8%B5%D9%84%DB%8C-%D8%B9%DA%A9%D8%B3.jpg' },
+        { name: 'ایس پک ها', bg: 'https://hs3.behtarino.com/media/business_images/ice-pack-min.jpg' },
+        { name: 'گلاسه ها', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAidX0cEMSZ7M67aizRm-1b1gYYC2Hptql60-8nelzjQ&s=10' },
+        { name: 'فالوده ها', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTR4Km-jiAClNG0h2vWwwc44sWMrq_4VEAdCzggM3UTi7SaqwciwSFHJuVA&s=10' },
+        { name: 'میلک شیک ها', bg: 'https://esfahancoffee.com/uploads/b9113b293a0a49c6a00e5bd7253bb979.jpg' },
+        { name: 'نوشیدنی گرم', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1sBf6A_McbQiC3MOrOHqHr9bb4xVjQT2vDrkIegIbwJDTIhGuS41NsTE&s=10' },
+        { name: 'کیک ها', bg: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRgPKW-HDtMrFr7LJ8n9nYD1K1yLC-2nfRwMo17y7iyoJ311QPFuspqZH_J&s=10' },
+        { name: 'افزودنی ها', bg: 'https://cdn.imgurl.ir/uploads/a76682_.webp'}
+    ];
+
+    // اضافه کردن بخش ترکیبات به داده‌ها
+    const allItems = [
+        { category: 'ابمیوه طبیعی', name: 'آب پرتقال', price: '۱۴۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ4w03LE_nIrOf_BqXMBBt9zmPWzQHxyu3zR_14t2j3IA&s=10', properties: 'سرشار از ویتامین C، تقویت سیستم ایمنی بدن، انرژی‌زا و شاداب‌کننده پوست.'},
+        { category: 'ابمیوه طبیعی', name: 'آب هویج', price: '۷۰,۰۰۰', img: 'https://db.sakhtineo.com/uploads/sites/hellal/wp-content/uploads/2018/10/%DB%B5%DB%B0-%D9%81%D8%A7%DB%8C%D8%AF%D9%87-%D8%B4%DA%AF%D9%81%D8%AA-%D8%A7%D9%86%DA%AF%DB%8C%D8%B2-%D8%A2%D8%A8-%D9%87%D9%88%DB%8C%D8%AC-%D8%A8%D8%B1%D8%A7%DB%8C-%D8%B3%D9%84%D8%A7%D9%85%D8%AA%DB%8C-%D9%88-%D8%AF%D8%B1%D9%85%D8%A7%D9%86-1.jpg', properties:'هویج سرشار از بتاکاروتن است که با تبدیل شدن به ویتامین A، برای تقویت بینایی و سلامت پوست بسیار مفید است.' },
+        { category: 'ابمیوه طبیعی', name: 'آب سیب', price: '۸۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSHeFIxRbN3-4uIieOO6vDFCnBpvMfD4UagOgEPkWmRHw&s=10', properties:'سرشار از فیبر و ویتامین C است که به سلامت گوارش و تقویت سیستم ایمنی کمک می‌کند.' },
+        { category: 'ابمیوه طبیعی', name: 'آب طالبی', price: '۸۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-VSbkymiMfXc6HCYeXAXxVwIDoo9Xno8h0Hr4jzUXFg&s=10', properties:'سرشار از ویتامین A تازگی‌بخش و عالی برای چشم '},
+        { category: 'ابمیوه طبیعی', name: 'آب انار', price: '۱۲۵,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSWe2zGPYtp5Af9n3fQ6rTlJM3U8uMx43Kfce5yJNBEwg&s=10', properties:'بمب آنتی‌اکسیدان؛ تقویت‌کننده قلب و خون' },
+        { category: 'ابمیوه طبیعی', name: 'انبه', price: '۲۵۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUh5gwUdlPMFOEjuppNWJOhptIaOm_3Li5jY-xqfH0AA&s=10', properties:'**سرشار از ویتامین C؛ انرژی‌بخش و تقویت‌کننده سیستم ایمنی.**' },
+        { category: 'ابمیوه طبیعی', name: 'شاتوت', price: '۱۵۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQp1YZ3Uptid-SUPHUmJ3l3CMfUMGOeCvGv85ZmIUyhPA&s=10', properties:'**سرشار از آنتی‌اکسیدان؛ تقویت‌کننده حافظه و سلامت پوست.**'},
+        { category: 'ابمیوه طبیعی', name: 'آناناس', price: '', img: 'https://statics.basalam.com/public-8/users/rqp6p/2101/oqf3REh37IW32deAzeZyp8MmFJKQEXSk4XWGj07t.jpeg', properties:'**سرشار از آنزیم بروملین؛ کمک به گوارش و رفع التهاب.**' },
+        { category: 'ابمیوه طبیعی', name: 'زرشک', price: '۱۲۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTbePoGom8ZyXIGBZFMUUwzMRcUkunHFss2B6Wh4z6bNQ&s=10', properties:'**سرشار از ویتامین C؛ پاک‌کننده کلیه و تنظیم‌کننده فشار خون.**' },
+        { category: 'ابمیوه طبیعی', name: 'هلو', price: '۱۰۰,۰۰۰', img: 'https://kalleh.com/book/wp-content/uploads/sites/2/2026/07/how-make-rani-peach.jpg', properties:'**سرشار از فیبر و ویتامین A؛ عالی برای گوارش و سلامت پوست.**' },
+        { category: 'ابمیوه طبیعی', name: 'کرفس', price: '۹۵,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQLspbL23ujNEHu7y-iv0s9OJ9_iBt4est8Z8o0AqFYeQ&s=10', properties:'**سرشار از آب و ویتامین K؛ پاک‌کننده بدن و تنظیم‌کننده فشار خون.**' },
+        { category: 'ابمیوه طبیعی', name: 'هلو+انبه', price: '۱۷۵,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRAbMpo9bbOKe3BgDdMHCxo7GtdUDtXlhIw_xPm2TdZWg&s=10', properties:'**ترکیب ویتامین A و C؛ بمب انرژی و درخشش پوست.**' },
+        { category: 'ابمیوه طبیعی', name: 'هلو+آناناس', price: '', img: 'https://www.digikala.com/mag/wp-content/uploads/2025/06/01Peach-smoothie.jpg', properties:'**ترکیب ویتامین C و آنزیم‌های گوارشی؛ خوش‌طعم و بسیار انرژی‌بخش.**' },
+        { category: 'ابمیوه طبیعی', name: 'سیب + هلو', price: '۹۵,۰۰۰', img: 'https://img-global.cpcdn.com/recipes/00c8161278498ccd/680x781cq80/%D8%A7%D8%B3%D9%85%D9%88%D8%AA%DB%8C-%D8%B3%DB%8C%D8%A8-%D9%88-%D9%87%D9%84%D9%88-%F0%9F%8C%B8-%D8%AF%D8%B3%D8%AA%D9%88%D8%B1-%D8%A7%D8%B5%D9%84%DB%8C-%D8%B9%DA%A9%D8%B3.jpg' },
+        { category: 'ابمیوه طبیعی', name: 'سیب + زنجبیل', price: '۱۳۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAVFPpGstf_sCw9pKuW1fcQ4RWL-zbSPoo_GzhLSeIug&s=10', properties:'**ترکیب فیبر و خواص گرم‌کننده؛ عالی برای گوارش و تقویت سیستم ایمنی.**' },
+       { category: 'ابمیوه طبیعی', name: 'انبه + زنجبیل', price: '۳۰۰,۰۰۰', img: 'https://blog.okcs.com/wp-content/uploads/2022/07/turmeric-mango-smoothie.jpg', properties:'ترکیب ویتامین C و خواص ضدالتهابی؛ کمک به هضم غذا و تقویت سیستم ایمنی' },
+        { category: 'ابمیوه طبیعی', name: 'سیب + هویج', price: '۸۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR2V6Y1bteJl1LXZWlal3QgbsN_opsSSMldGTXQnTP7-Q&s=10', properties:'**سرشار از ویتامین A و فیبر؛ عالی برای سلامت چشم و گوارش.**' },
+        { category: 'ابمیوه طبیعی', name: 'هویج+پرتغال', price: '۱۱۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIbmR5nGApQrH4adjxlKPVXWwxHsJp660cLgTzgVinMA&s=10', properties:'**بمب ویتامین A و C؛ تقویت‌کننده چشم و سیستم ایمنی.**' },
+      { category: 'ابمیوه طبیعی', name: 'سیب+پرتغال', price: '۱۱۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRyqOOW0VdO3k0cTm3wsb9712De6-YMn70xQJqJseYGakXGIVCjoiSDO50&s=10', properties:'**سرشار از ویتامین C و فیبر؛ کمک به متابولیسم و چربی‌سوزی.**' },
+    { category: 'ابمیوه طبیعی', name: 'کرفس + لیمو', price: '۱۰۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRdNsfYY2dvxic5V3iA450jXTyCd0IsJMYOWPkXXAr98MXoPa7sYIawDIT3&s=10', properties:'**سرشار از ویتامین C و پتاسیم؛ کمک به دفع سموم و چربی‌سوزی.**' },
+    { category: 'ابمیوه طبیعی', name: 'کرفس + سیب', price: '۹۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTuHzh3NeFKVvGgMazjGvu_iVyWohrV8zcnYA&s', properties:'سرشار از فیبر و ویتامین K؛ عالی برای گوارش و سلامت بدن.' },
+    { category: 'ابمیوه طبیعی', name: 'سیب + لیمو', price: '۹۰,۰۰۰', img: 'https://bittersyrups.com/uploads/2026/08/1787241053799-c81bd710c612.webp', properties:'سرشار از ویتامین C و فیبر؛ کمک به هضم غذا و چربی‌سوزی.'},
+    { category: 'ابمیوه طبیعی', name: 'انبه + آناناس', price: '', img: 'https://statics.basalam.com/public-7/users/rqp6p/2101/R86uKq1eesuyvzaiDkq6M9ajhmQWCRSpPWDEo6ME.jpeg', properties:'**سرشار از آنتی‌اکسیدان؛ تقویت‌کننده پوست و سیستم ایمنی.**' },
+    { category: 'ابمیوه طبیعی', name: 'پرتغال + آناناس', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQRtnLGbKqeUS289DnDt97riyRFw47F2J8T5w&s', properties:'**سرشار از ویتامین C و آنزیم بروملین؛ تقویت‌کننده سیستم ایمنی و شاداب‌کننده پوست.**' },
+    { category: 'ابمیوه طبیعی', name: 'انبه + شاتوت', price: '۱۸۰,۰۰۰', img: 'https://app.akharinkhabar.ir/images/2017/07/02/0de1702b-8ca7-4af3-ab08-9f7cea156d6e.png', properties:'**سرشار از آنتی‌اکسیدان و ویتامین‌های A و C؛ تقویت‌کننده سیستم ایمنی و شادابی پوست.**' },
+    { category: 'ابمیوه طبیعی', name: 'انبه + پرتغال', price: '۲۵۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR37TpamQVO02IYyh6-bhV0KVLHxSDMAqNW6w&s', properties:'**سرشار از ویتامین C؛ تقویت‌کننده سیستم ایمنی و انرژی‌بخش.**' },
+    { category: 'ابمیوه طبیعی', name: 'زرشک + انار', price: '۱۳۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSuCH_uf4MW4kmtp5eJjYY_8Xoe3nyoLfySo1dBhVGR2g&s=10', properties:'**سرشار از آنتی‌اکسیدان؛ پاک‌کننده بدن و تقویت‌کننده سیستم ایمنی.**' },
+    { category: 'ابمیوه طبیعی', name: 'زرشک + شاتوت', price: '۱۳۰,۰۰۰', img: 'https://img-global.cpcdn.com/recipes/532d0a3098897232/680x781f0.5_0.5_1.0q80/%D9%85%D8%B1%D8%A8%D8%A7-%D9%88-%D8%B4%D8%B1%D8%A8%D8%AA-%D8%B4%D8%A7%D8%AA%D9%88%D8%AA-%D8%AF%D8%B3%D8%AA%D9%88%D8%B1-%D8%A7%D8%B5%D9%84%DB%8C-%D8%B9%DA%A9%D8%B3.jpg', properties:'انار و شاتوت هر دو سرشار از آنتی‌اکسیدان‌های قوی و آهن هستند که به خون‌سازی، پاکسازی کبد، تقویت قلب و شفافیت پوست کمک می‌کنند.' },
+    { category: 'ابمیوه طبیعی', name: 'انار + شاتوت', price: '۱۳۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXtK7rHVrVCDe_Io-dcDjxXnGKEheLlN3cY76rSdB8r5r6DsKCnvrSOgl6&s=10', properties:'انار و شاتوت هر دو سرشار از آنتی‌اکسیدان و آهن هستند که به خون‌سازی، سلامت قلب و پاکسازی کبد کمک می‌کنند.' },
+    { category: 'ابمیوه طبیعی', name: 'الوورا + انبه', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQGm-jEJHkgJS8rFhkn6VibFXoiiuLf_FSg3zdjqjzBBw&s=10', properties:'آلوئورا برای ترمیم بافت‌ها، هضم غذا و سلامت پوست فوق‌العاده است، در حالی که انبه سرشار از ویتامین A و C برای تقویت سیستم ایمنی و چشم است.' },
+    { category: 'ابمیوه طبیعی', name: 'الوورا + سیب', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRwgQkaIcGUi3faDMJqHrQ8hSd7fGJrOYBptNe_Phtuqg&s=10', properties:'آلوئورا با خاصیت تسکین‌دهنده و ترمیم‌کننده برای گوارش و پوست عالی است، در حالی که سیب با فیبر زیاد و ویتامین‌ها به تنظیم قند خون و سلامت قلب کمک می‌کند' },
+    { category: 'ابمیوه طبیعی', name: 'الوورا + آناناس', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTglB9kwFAJIXU_li5uVB97XCRqacEVU2v5MaASC69_-g&s=10', properties:'آلوئورا برای ترمیم بافت‌ها و سلامت گوارش فوق‌العاده است، در حالی که آناناس با آنزیم بروملین به هضم پروتئین‌ها و کاهش التهاب کمک می‌کند' },
+    { category: 'ابمیوه طبیعی', name: 'انار + زرشک +ذغال اخته+ شاتوت', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTLjnzvOkWAat_r8Nd0EnOkiwaYWXtN_N65CSN1R7sHVw&s=10', properties:'به دلیل خواص سرد و تصفیه‌کنندگی همه‌ی این مواد، این ترکیب برای بهبود جریان خون و سلامت سیستم گوارش بسیار عالی عمل می‌کند' },
+    { category: 'ابمیوه طبیعی', name: 'ویتامین مخصوص هلو[آلوچه + ترشک]', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTsVycL5b8JfO2ynYy_S8v1jXfQUzrqi8WQI16wx5noMA&s=10', properties:'ترکیب آلوچه و ترشک (که از همان میوه‌های اسیدی هستند) به دلیل اسیدیته بالا، باعث تحریک ترشح آنزیم‌های گوارشی و بهبود شدید هضم می‌شود.' },
+    { category: 'ابمیوه طبیعی', name: 'ویتامینه ترش[دون زرشک + دون انار + الوچه جنگلی + شاتوت] ', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgYUr0IdW-UfrFDTXN0bpAwz9FZ_5rCs8S_u7lAtA92Q&s=10', properties:'این ترکیب، یک پکیج فوق‌العاده برای سم‌زدایی کامل بدن و پاکسازی خون است که با قدرت آنتی‌اکسیدانی بسیار بالا، التهابات داخلی را کاهش می‌دهد' },
+    
+    
+    
+        { category: 'معجون ها', name: 'معجون میکس ', price: '۲۹۰,۰۰۰ تومان', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-g3cdVBMOfdr7j5Ued-T0kjkavQ2m8IZ5kywgJGtdGNlLj5vMOvd7uneO&s=10', properties: '[موز + خرما + کنجد +نارگیل +عسل + چهارمغز]' },
+    { category: 'معجون ها', name: ' معجون مخصوص ', price: '۳۱۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQBpvSz9ySutpTqA6zI0sXlN94DHurNffkpzkwZINC3K5Ghf_j9mkHpgH-s&s=10', properties:'موز + پسته + خرما +کنجد + نارکیل + عسل + خامه + چهار مغز' },
+    { category: 'معجون ها', name: 'معجون پایه انبه', price: '۳۳۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSRkDVFkWIFLNpjhG9IeGeSwuZ2aw4fKGJBlch4GkpRA&s=10', properties:'انبه + خرما + کنحد + نارگیل + عسل + خامه + ۴ مغز' },
+    { category: 'معجون ها', name: 'معجون پایه پسته', price: '۳۵۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCGiRHEad3bxHU3FMjtrGIUEal--nzBR81m4SqLyQqb68Cer45ayunypI&s=10', properties:' + خرما + کنحد + نارگیل + عسل + خامه۴ مغز' },
+    { category: 'معجون ها', name: 'معجون افلاطون', price: '۳۷۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSLhTLypY1-v5uXnEdt1eSES72yR4JM6Hx50bBnNVh7n4qwXQotgkqOC0&s=10', properties:'خرما + موز + انبه + کنجد + نارگیل + عسل + خامه + ۴مغز' },
+    { category: 'معجون ها', name: 'معجون ارده رژیمی', price: '۳۷۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSEmoYyaK9zfle6oV2c96UJAI-vLBJtsWY26bpDVYo3LA&s=10', properties:'ارده + کنجد + نارگیل + پسته + کره بادام زمینی + خامه + ۴مغز' },
+    { category: 'معجون ها', name: 'معجون دونفره', price: '۴۲۵,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl-1jf2v69VsYIVGfiZVzvsCLjryK99qibIeCzQNT5WQ&s=10', properties:'خرما + پسته + کنجد + نارگیل + عسل + خامه + ۴مغز + بادام + موز' },
+    { category: 'معجون ها', name: 'معجون ۳ نفره', price: '۷۷۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRq5K9-QKt5rG18V-WDee8bss-3onsVXpKNWjys8i2qzQ&s=10', properties:'خرما + پسته + کنجد + نارگیل + عسل + خامه۴مغز + بادام + موز' },
+    { category: 'معجون ها', name: 'معجون خانواده ', price: '۱,۰۰۰,۰۰۰', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhc9tKFYMreneBVWWaZPb8E_liJvU_9OWF9Q&s', properties:'خرما + پسته + کنجد + نارگیل + عسل + خامه۴مغز + بادام + موز' },
+    
+        { category: 'بستنی', name: ' بستنی ساده', price: '70,000', img: 'https://img-global.cpcdn.com/recipes/ec9404a358d51882/680x781cq80/%D8%A8%D8%B3%D8%AA%D9%86%DB%8C-%D9%88%D8%A7%D9%86%DB%8C%D9%84%DB%8C-%F0%9F%98%9C%F0%9F%98%9C-%D8%AF%D8%B3%D8%AA%D9%88%D8%B1-%D8%A7%D8%B5%D9%84%DB%8C-%D8%B9%DA%A9%D8%B3.jpg', properties:'' },
+    { category: 'بستنی', name: 'بستنی مغزدار', price: '90,000', img: 'https://img-global.cpcdn.com/recipes/ae27f59679c7c9f0/1200x630cq80/photo.jpg', properties:'' },
+    { category: 'بستنی', name: 'بستنی میوه ای', price: '50,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR3P9ZNZGmLxtewdRf0gi5iZtzsUVgw6h2LHA&s', properties:'' },
+    { category: 'بستنی', name: 'بستنس کیلویی مغزدار ', price: '450,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTOAii7LzI2BlLv4Ic-HEbhGO2zwv_5tiDbowUPX51CWg&s=10', properties:'' },
+    { category: 'بستنی', name: 'بستنی کیلویی ساده ', price: '350,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQDk__KuEVJ-h23PiHWQ0RWhR9a29uPcqq8X0kDbaelNA&s=10', properties:'' },
+    { category: 'بستنی', name: 'کیک بستنی ساده', price: '270,000', img: 'https://express.snapp.market/mag/wp-content/uploads/2022/05/%D9%85%D9%88%D8%A7%D8%AF-%D9%84%D8%A7%D8%B2%D9%85-%D8%AC%D9%87%D8%AA-%D8%AA%D9%87%DB%8C%D9%87-%DA%A9%DB%8C%DA%A9-%D8%A8%D8%B3%D8%AA%D9%86%DB%8C-%D9%84%DB%8C%D9%88%D8%A7%D9%86%DB%8C.jpg', properties:'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJp1klMqlbo3ayqK7_wSpf-XeG_1MfOLJSzdhyKSv5KR6EjixB97Ug0wo&s=10' },
+    { category: 'بستنی', name: 'کیک بستنی شکلاتی ', price: '290,000', img: 'https://cdn.imgurl.ir/uploads/a435964_.jpg', properties:'' },
+    { category: 'بستنی', name: 'کیک بستنی باقلوایی', price: '330,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSOeKREBEKShJk8FriE8-7uo6u52KqdtzTq4ybHbmBfEQ&s', properties:'' },
+    { category: 'بستنی', name: 'باقلوا بستنی ', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRmJKtlcjMTzTfRO4HLaemmF-Z-I1ti3eTb2g&s', properties:'' },
+    { category: 'پایه شیرموز مخصوص', name: 'شیر موز ویژه', price: '295,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRY5a878F41hsgJzQTjbjjFqripPkrubUaNQQ&s', properties: 'سرشار از انرژی و پتاسیم برای فعالیت روزانه' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر پسته ویژه', price: '315,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMcVAOM498gJnfju6XSkrW7fTb1ZaRjJtC9A&s', properties: 'تقویت‌کننده حافظه و تمرکز' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر نارگیل ویژه', price: '295,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRIB-AXHH80e05hbNyfpa75ckoPLJpzsxwQI4cFkQQGWA&s=10', properties: 'بسیار خنک و مناسب برای رفع تشنگی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر خرما ویژه', price: '295,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcROoqcIMjB6GynkdCeCfKYuDp7T7s4TNr1pQ-FetZBKLrGznIjtKHBi-mDu&s=10', properties: 'منبع عالی آهن و انرژی‌بخش طبیعی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر بادام زمینی ویژه', price: '295,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRl2e2z1XLKp2219JnRJGJpdW1lXaI9vrDdiVN0Ua3xQg&s=10', properties: 'بسیار مقوی و سرشار از پروتئین' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر بادام درختی ویژه', price: '350,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRBZptoKndD7xnPDbCbH8-WYg8_vd3GgesSVpcVx-xr5w&s=10', properties: 'مناسب برای سلامت قلب و پوست' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر انبه ویژه', price: '315,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSyJJmWpIUU_XfgrThJIqTWmGM2j3xgZA6wbwGwoX3wJQ&s=10', properties: 'سرشار از ویتامین C و طعم استوایی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر انجیر ویژه', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1-5zQ2CQNQk_cJ2BljmENPEOPelJE2OsoCt50XYE2ERsv2LyoLvuqEQxi&s=10', properties: 'بسیار مفید برای سیستم گوارش' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیرموز پسته ویژه', price: '300,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRtNwkN3uMvAlSYXXO74Z9f4d1UsgAKEnKdy2AI8RFs_g&s=10', properties: 'ترکیبی عالی برای رشد و سلامتی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر انبه پسته ویژه', price: '315,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSJyLxSFQY2P5BopW51K1vRJpUjbcFr3MqRqKwc9rTHWg&s=10', properties: 'بمب انرژی و ویتامین‌های ضروری' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیرموز انبه ویژه', price: '300,000', img: 'https://express.snapp.market/mag/wp-content/uploads/2021/09/mango-milk5.jpg', properties: 'ترکیبی خوش‌طعم و تقویت‌کننده بدن' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر موز نارگیل ویژه', price: '295,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRyqlGaKqROThiFSi4ln41YgPk-X3m-NmqtZ79Mu56kQQ&s=10', properties: 'بسیار خوش‌طعم و آرام‌بخش' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر خرما پسته ویژه', price: '300,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTltnFBEKm2hNGiMmT6X27xs-jAxUkgCU9Qh6hBML7MHQ&s=10', properties: 'بسیار مغذی و تقویت‌کننده استخوان‌ها' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر نارگیل پسته ویژه', price: '300,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSzkum1ABmWF0-deu9-Y--x1i_TU66nUa6b6CExT9bCsg&s=10', properties: 'یک انتخاب لوکس و بسیار مقوی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر انبه خرما ویژه', price: '300,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQhhyzpUCI17CQHU0hsPCgjcereBLJv5Z1mZqfzNntJWQ&s=10', properties: 'بسیار انرژی‌زا و سرشار از فیبر' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر بادام پسته ویژه', price: '300,000', img: 'https://chishi.ir/wp-content/uploads/2020/07/shir-peste-2.webp', properties: 'مناسب برای رژیم‌های سالم و مقوی' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر بادام درختی انبه ویژه', price: '350,000', img: 'https://chishi.ir/wp-content/uploads/2020/07/shir-peste-2.webp', properties: 'ترکیبی خاص برای سلامت پوست و مو' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر موز شکلات ویژه', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5oGGAB_EXK5u8zl8QsstDeM_PybGnl4LCbcYx4Ka9H3vLaphjRonE5QGq&s=10', properties: 'بسیار لذیذ و محبوب برای کودکان و نوجوانان' },
+  { category: 'پایه شیرموز مخصوص', name: 'شیر طالبی ویژه', price: '295,000', img: 'https://ashmazi.com/wp-content/uploads/2024/04/smoti-talebi.jpg', properties: 'بسیار خنک و کمک به آبرسانی بدن' },
+  { category: 'پایه شیرموز مخصوص', name: ' ویتامینه پروتئین رژیمی', price: '340,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRlQxTJUlTCnXejBBJfQrCK5J1FJ5FbQLav46VTaFHEFoSdd3TaoA5yG_Q&s=10', properties: 'ایده‌آل برای ورزشکاران و عضله‌سازی' },
+    { category: 'پایه شیر پر چرب', name: 'شیر موز', price: '120,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRctEtS-Dj6VhvGgKBbNWZwfchIBEqMe7uoCHfh0Bc1pJHYthfAmp6V_Mc&s=10', properties: 'بسیار غنی و انرژی‌بخش' },
+  { category: 'پایه شیر پر چرب', name: 'شیر پسته', price: '190,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRe53ixeV9EPdntFehnzAU4T_c5wXZFFek0TlqbNMY5cA&s=10', properties: 'تقویت‌کننده مغز و حافظه' },
+  { category: 'پایه شیر پر چرب', name: 'شیر نارگیل', price: '130,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT9fPFDwgPcsQSXf0cjN9sdoLD6GbKdhegapFPK2BRH5Q&s=10', properties: 'بسیار خنک و با طعم استوایی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر خرما', price: '120,000', img: 'https://khormae.ir/wp-content/uploads/2023/10/%D8%B4%DB%8C%D8%B1-%D9%88-%D8%AE%D8%B1%D9%85%D8%A7.jpg.webp', properties: 'سرشار از انرژی طبیعی و آهن' },
+  { category: 'پایه شیر پر چرب', name: 'شیر بادام زمینی', price: '120,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR7OKs4QO93pakMlYIUDEJJTfBbwqlR7Kudj-L78xxglw&s=10', properties: 'بسیار مقوی و سرشار از پروتئین' },
+  { category: 'پایه شیر پر چرب', name: 'شیر بادام درختی', price: '250,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_wp5Z_b1nN8pBBfbdUhPDOAEjudXJ61pM9d2Yj7s4DQ&s=10', properties: 'بسیار سالم و مفید برای پوست' },
+  { category: 'پایه شیر پر چرب', name: 'شیر انبه', price: '170,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYp4bU5a1b-wrzDAcPXArM5blNjYU7779iNBWw_9bhsfC7sXVRwMOOcnE&s=10', properties: 'طعم فوق‌العاده و سرشار از ویتامین' },
+  { category: 'پایه شیر پر چرب', name: 'شیر انجیر', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRsNZwouYHRcBE15-o5SizHnO9xrns9R68m1Xd7602lSw&s=10', properties: 'بسیار عالی برای سلامت گوارش' },
+  { category: 'پایه شیر پر چرب', name: 'شیرموز پروتئین گینر', price: '230,000', img: 'https://static.cdn.asset.aparat.com/avt/72752551-8175-l__2817.jpg?width=900&quality=90&secret=Dw27zp5B_g40FS7jFtnyRg', properties: 'مناسب برای افزایش حجم و قدرت' },
+  { category: 'پایه شیر پر چرب', name: 'شیر پسته پروتئین گینر', price: '300,000', img: 'https://cdn.imgurl.ir/uploads/v371306_.webp', properties: 'ترکیبی قدرتمند برای ورزشکاران' },
+  { category: 'پایه شیر پر چرب', name: 'شیرموز پسته', price: '155,000', img: 'https://kashaninuts.com/wp-content/uploads/2025/07/%D8%B4%DB%8C%D8%B1-%D9%BE%D8%B3%D8%AA%D9%87-%D8%A8%D8%A7-%D9%85%D9%88%D8%B2.jpg', properties: 'ترکیبی لذیذ و بسیار مغذی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر انبه پسته', price: '180,000', img: 'https://ugc-media-s3-f1.gapgpt.cloud/server_files/12c5b5e9-ba7c-4e11-be2e-16b837ec8a00.webp', properties: 'طعم خاص و انرژی‌بخش' },
+  { category: 'پایه شیر پر چرب', name: 'شیرموز انبه', price: '150,000', img: 'https://express.snapp.market/mag/wp-content/uploads/2022/08/%D8%A7%D8%B3%D9%85%D9%88%D8%AA%DB%8C-%D8%B4%DB%8C%D8%B1-%D9%85%D9%88%D8%B2-%D8%A7%D9%86%D8%A8%D9%87-%D8%A7%D9%86%D8%A7%D9%86%D8%A7%D8%B3.jpg', properties: 'بسیار خوش‌طعم و با ویتامین بالا' },
+  { category: 'پایه شیر پر چرب', name: 'شیرموز نارگیل', price: '125,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvbP-CY9vyLedk2TQT0enM8Q_yakxC-vTYA8RtDF5Rpw&s=10', properties: 'ترکیبی خنک و متفاوت' },
+  { category: 'پایه شیر پر چرب', name: 'شیر خرما پسته', price: '155,000', img: 'https://khormae.ir/wp-content/uploads/2023/10/%D8%B4%DB%8C%D8%B1-%D9%88-%D8%AE%D8%B1%D9%85%D8%A7.jpg.webp', properties: 'بسیار مقوی و انرژی‌زا' },
+  { category: 'پایه شیر پر چرب', name: 'شیر نارگیل پسته', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQcKLL3oSLJQvX8TKihBteOmO78-ahzDozhf7vuX4YBsQ&s=10', properties: 'یک انتخاب لوکس و بسیار خوش‌طعم' },
+  { category: 'پایه شیر پر چرب', name: 'شیر انبه خرما', price: '145,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQfxDPKF9gGImkKBK8r2WLQtag6QfzAXdEasI2dM7_zZxPONX0IIjz3fXw&s=10', properties: 'سرشار از فیبر و ویتامین' },
+  { category: 'پایه شیر پر چرب', name: 'شیر بادام پسته', price: '155,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSubWckBJIOjBzVnxMjvdtZ7ZLCnXfsStGym7PjxDl5AgeAQ8ekvbC-yMqq&s=10', properties: 'بسیار سالم و مقوی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر بادام درختی + انبه', price: '210,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRxgisJ742CKCNpavpzmPMho23Jk0-v-gt3ybky1334uw&s=10', properties: 'ترکیبی فوق‌العاده برای سلامت بدن' },
+  { category: 'پایه شیر پر چرب', name: 'شیر موز خرما', price: '120,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfeSRxLewoBLKpsbPn-JXl34xxaKOqOgosMfc01IgS_w&s=10', properties: 'بسیار انرژی‌بخش و طبیعی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر طالبی', price: '100,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSXk1Ng_lzIXRzy3y3ggT4pN9H4JkTmXc2-FFqQewQOOg&s=10', properties: 'بسیار خنک و با طعم تابستانی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر هویج', price: '95,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS_AFy_CXZF9kz0t47qZT1gujY0EeG2rFk8ludCOtXz4Q&s=10', properties: 'بسیار مفید برای سلامت چشم' },
+  { category: 'پایه شیر پر چرب', name: 'شیرموز قهوه', price: '200,000', img: 'https://www.digikala.com/mag/wp-content/uploads/2020/04/Coffee-Smoothie7.jpg', properties: 'بسیار انرژی‌زا و هوشیارکننده' },
+  { category: 'پایه شیر پر چرب', name: 'شیرانیه قهوه', price: '250,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRiU7xFVyKbcSZ-NLX0kzjX4TjgNFMwBM8PIgf92MAOHw&s=10', properties: 'ترکیبی خاص برای تمرکز و انرژی' },
+  { category: 'پایه شیر پر چرب', name: 'شیر موز شکلات', price: '180,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQPr1lELnLSm9LRtj9v40QrfXn8LLQzgWqaA_7byQaggA&s', properties: 'بسیار لذیذ و محبوب' },
+  { category: 'پایه شیر پر چرب', name: 'شیر توت فرنگی', price: '180,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShGZIyhhg51vbUjpLCOMXniu5LUX7SGyZewTz2wT_nlw&s=10', properties: 'بسیار خوش‌طعم و با ویتامین C' },
+  { category: 'ویتامینه', name: 'ویتامینه بادام زمینی', price: '370,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSu3yfXhB0ZNEMm38y_OW4QQ8RvZrcJZR1M0FsZSHJyIA&s=10', properties: 'کره بادام، جنسینگ، قوتو، موز، عسل، خرما، کنجد، نارگیل، خامه سنتی، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه موز', price: '370,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSyXJH9sZ7AVp-tP4fSIrfCs_XvgjcpeTMx-l4Yt_k8MQ&s=10', properties: 'موز، جنسینگ، قوتو، عسل، خرما، کنجد، نارگیل، خامه، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه پسته', price: '400,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSkXOsHN4GgguJKtGNxJvFA--FUsEB7ercLYYHDdvl1-Q&s=10', properties: 'پسته، جنسینگ، قوتو، موز، عسل، خرما، کنجد، نارگیل، خامه سنتی، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه انبه', price: '400,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRQ7OexHfVznn1JPsmq3zfCz-NE9OvhC2kRMM7pnYCAhA&s=10', properties: 'انبه، جنسینگ، قوتو، موز، عسل، خرما، کنجد، نارگیل، خامه سنتی، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه رژیمی', price: '420,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQOg1hChGqk4rLOV24WccC2DQNn6ZaIoj5WG3B8o9Qqj-H5h5tPSISwdDQ&s=10', properties: 'کره گیری، مغزیجات، جنسینگ، ارده، قوتو، موز، پسته، خرما، کنجد، نارگیل، خامه، انبه، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه ۲ نفره', price: '570,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQmLH6x_uqX38PIliMoH-GQDuM_MfiZ1U9WlA&s', properties: 'بادام درختی، پسته، کره، بادام، جنسینگ، قوتو، عسل، خرما، خامه، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامیه ۳ نفره', price: '850,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRZOa6NRU2a1mgkn-Bv94L1uER_s6f-S_u9fw&s', properties: 'پسته، کره بادام، ارده، جنسینگ، قوتو، موز، کنجد، نارگیل، عسل، خامه، پنج مغز' },
+  { category: 'ویتامینه', name: 'ویتامینه خانواده', price: '1,150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRFltplqkACbF8QCiD7iNAw9m7EH7VFtuISsWw9yuON1A&s=10', properties: 'انبه، پسته، کره بادام، ارده، جنسینگ، قوتو، موز، کنجد، نارگیل، عسل، خامه، پنج مغز' },
+    { category: 'ذرت مکزیکی', name: 'کوچک', price: '140,000', img: 'https://www.beytoote.com/images/stories/food/fo7.webp?m=1', properties:'' },
+  { category: 'ذرت مکزیکی', name: 'ذرت مکزیکی متوسط', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRgSZhcusLpnlXPLVtSr4ZXMPKPhYC0Di3mV4bzU9Wh0A&s=10', properties: 'ذرت مکزیکی با طعم مخصوص' },
+  { category: 'ذرت مکزیکی', name: 'ذرت مکزیکی مینی', price: '250,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRGrL9TkYb4VTt-Knioy3w92weIutBq9_8LCkDKRwXeTg&s=10', properties: 'حجم کوچک و خوش‌خوراک' },
+  { category: 'ذرت مکزیکی', name: 'ذرت مکزیکی دو نفره', price: '350,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcStlUF806WYj8MNpAn0F2GlYaqPI1obym2rCVJDlsb3Uw&s=10', properties: 'مناسب برای اشتراک‌گذاری دو نفره' },
+  { category: 'ذرت مکزیکی', name: 'ذرت مکزیکی ویژه', price: '400,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTzPgXvpBy7XnDakbBkWuhw9n95_nIKH7WcRbepW9-AWQ&s=10', properties: 'ترکیب مخصوص و غنی از مواد طعم‌دهنده' },
+  { category: 'ذرت مکزیکی', name: 'ذرت مکزیکی کیلویی', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS4MwrtdMB4BdIkhOuU3062QwHQknfihyPk57coKJqLQw&s=10', properties: 'خرید به وزن کیلویی' },
+  { category: 'ذرت مکزیکی', name: 'قارچ و پنیر اضافه', price: '40,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRS789VZFU5AZMNkZUW7n4-jXtj4OyieP2PRWFK7zdvwg&s=10', properties: 'اضافه کردن قارچ و پنیر تازه به محصول' },
+  { category: 'ایس پک ها', name: 'آیس پک شکلات', price: '170,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-8tLDJVFQeMssps0c8iDqFcx_81Inn6b9-w&s', properties: 'طعم کلاسیک و غنی شکلات' },
+  { category: 'ایس پک ها', name: 'آیس پک نسکافه', price: '190,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT-8tLDJVFQeMssps0c8iDqFcx_81Inn6b9-w&s', properties: 'ترکیبی عالی برای دوستداران قهوه' },
+  { category: 'ایس پک ها', name: 'آیس پک موزی', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRASuLkR2WeD5PoIGSs-oZR1fCU2COA_09wQA&s', properties: 'بسیار خوش‌طعم و انرژی‌بخش' },
+  { category: 'ایس پک ها', name: 'آیس پک توت فرنگی', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQsRzegl4f7C5SpnkhsKf5k6-wBK2oRnHf7mQ&s', properties: 'بسیار خنک و با طعم میوه تازه' },
+  { category: 'ایس پک ها', name: 'آیس پک شاتوت', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTFRYITbVgoihJdbyHxQEWEEPjfu_ZxcCeJJQ&s', properties: 'طعم متمایز و فوق‌العاده شاداب' },
+  { category: 'ایس پک ها', name: 'آیس پک طالبی', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTSppzbI60PWMSHCFNCl-MMsOBMugklnsJbTg&s', properties: 'بسیار خنک و مناسب روزهای گرم' },
+  { category: 'ایس پک ها', name: 'آیس پک انبه', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRMSBaRJJxaQzu4Ds1LszEuAzfvfjiwdL5N-Q&s', properties: 'طعم استوایی و بسیار باطراوت' },
+  { category: 'ایس پک ها', name: 'آیس پک وانیل', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT_7AOA50vrEgE3MyZ63A7UhtcXcIZFfQguSQ&s', properties: 'طعم ملایم و کلاسیک وانیل' },
+  { category: 'ایس پک ها', name: 'آیس پک میوه‌ای', price: '170,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTlDWtokpI5B6jobv2vgndCyvRzYkPMJgsyETmAJayo_w&s=10', properties: 'ترکیبی از طعم‌های میوه‌ای خوش‌طعم' },
+  { category: 'ایس پک ها', name: 'آیس پک چاکلت ویژه', price: '250,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ9KHqcZQLoxY-NpiSHmakoJBZb_yo61lUzV1wO-EM4rw&s=10', properties: 'بسیار غنی و مخصوص عاشقان شکلات' },
+  { category: 'ایس پک ها', name: 'آیس پک کره بادام زمینی', price: '240,000', img: 'https://blog.okcs.com/wp-content/uploads/2023/06/Peanut-butter-milkshake-recipe.jpg', properties: 'ترکیبی متفاوت و بسیار مقوی' },
+  { category: 'ایس پک ها', name: 'آیس پک تیرامیسو', price: '220,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQg1X5cSdTDhMuyOhDxFCgfipn5Vutb0oIPH4OETSC0mR8QAQZNVTm-9Ybq&s=10', properties: 'طعم خاص و لوکس تیره و روشن' },
+  { category: 'ایس پک ها', name: 'آیس پک ویژه', price: '280,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5Ci-4KKTpelF1VPdNj0TL-JrlQMbmWwN3hA&s', properties: 'ترکیب مخصوص و انتخابی از بهترین‌ها' },
+  { category: 'ایس پک ها', name: 'آیس پک طعم آزاد', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTCTpW82eA05CqyDcioYnr8mrkwz7fLsSN64karIT57NDf1mSXAnz90RRA&s=10', properties: 'خودت طعم دلخواهت رو انتخاب کن!' },
+  { category: 'گلاسه ها', name: 'گلاسه شکلاتی', price: '220,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZ16P-P1Xh0fLXLLK_6jIIE5iapcuPhIWkpg&s', properties: 'بسیار غنی و با طعم شکلات درجه یک' },
+  { category: 'گلاسه ها', name: 'گلاسه میوه‌ای', price: '210,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQO5IqpS-uIP6732zKkQV9EolRpJsgvjTIa-9op8stnw&s=10', properties: 'ترکیبی از طعم‌های تازه و میوه‌ای' },
+  { category: 'گلاسه ها', name: 'گلاسه پسته', price: '240,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTvfeg3-mCW0I5h9cN0uxPVgr-62eLAwICI8m57VzS3pzjl-RcDa5tMPTk&s=10', properties: 'بسیار لوکس و با طعم پسته مخصوص' },
+  { category: 'گلاسه ها', name: 'گلاسه قهوه', price: '230,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSlBO_VwvCuG1aALO8H08GsQKlIhT14AxAEQNfpvlXfTg&s=10', properties: 'بسیار انرژی‌بخش و مخصوص دوستداران قهوه' },
+  { category: 'گلاسه ها', name: 'گلاسه چاکلت', price: '230,000', img: 'https://www.shirin-bayan.com/wp-content/uploads/2021/09/1-9.jpg', properties: 'طعم عمیق و دلپذیر شکلات' },
+  { category: 'گلاسه ها', name: 'گلاسه ویژه هلو', price: '220,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXdyhdYskgBajNCmtmSFcRFh0Xfsb9LJI0s6KgjRo_I6Pl3wGoSEzWv1S-&s=10', properties: 'بسیار خنک و با طعم دلپذیر هلو' },
+  { category: 'فالوده ها', name: 'فالوده ساده', price: '90,000', img: 'https://zarinbano.com/wp-content/uploads/%D8%B7%D8%B1%D8%B2-%D8%AA%D9%87%DB%8C%D9%87-%D9%81%D8%A7%D9%84%D9%88%D8%AF%D9%87-%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2%DB%8C.jpg', properties: 'بسیار خنک و با طعم کلاسیک و سنتی' },
+  { category: 'فالوده ها', name: 'فالوده بستنی', price: '130,000', img: 'https://yakhchalmarket.ir/Content/Upload/Editor/post/120/%D8%B7%D8%B1%D8%B2-%D8%AA%D9%87%DB%8C%D9%87-%D9%81%D8%A7%D9%84%D9%88%D8%AF%D9%87-%D8%B4%DB%8C%D8%B1%D8%A7%D8%B2%DB%8C.jpg', properties: 'ترکیبی خوش‌طعم از فالوده و بستنی مخصوص' },
+  { category: 'فالوده ها', name: 'فالوده بستنی مغزدار', price: '180,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcROcZkH13dwHAlfhG-lww7fQVbzwvCKZwGfv3cwVQo3BQ&s=10', properties: 'بسیار مقوی و سرشار از مغزهای لذیذ' },
+  { category: 'فالوده ها', name: 'فالوده بستنی میوه‌ای', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTcvglCJhpqsIGgfIusiCy3Zh2Y6mfPNMhrIoEFfECteg&s=10', properties: 'بسیار تازه و سرشار از طعم میوه‌ها' },
+  { category: 'فالوده ها', name: 'فالوده طالبی', price: '120,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRVMKk_DKu96LhnL7ryDAhxA-1A_F36UNnH9x5O9aPwQPKuJZ5if-W6xUoy&s=10', properties: 'بسیار خنک و با طعم دلپذیر طالبی' },
+  { category: 'فالوده ها', name: 'فالوده بستنی طالبی', price: '160,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRbTmXJSQ98GUQ-Pa5zSLdkpR_c-8VsaCGHg1ICUFXsBkr0wpPyHI0jm-qZ&s=10', properties: 'ترکیبی فوق‌العاده از طعم طالبی و بستنی' },
+  { category: 'فالوده ها', name: 'فالوده کیلویی', price: '250,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1evlo9jENfyekzQ7enUKrJub3621Ti7hOME07ktlzobe72m9CeE4jOec&s=10', properties: 'مناسب برای پذیرایی‌های خانوادگی و بزرگ' },
+  { category: 'میلک شیک ها', name: 'میلک شیک شکلاتی', price: '210,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQIel8ck1NYAr40Tlk4GyQ9hnYBqIr4Sj1ltn2Y2irWqw&s=10', properties: 'بسیار غنی و با طعم شکلات درجه یک' },
+  { category: 'میلک شیک ها', name: 'میلک شیک تیرامیسو', price: '230,000', img: 'https://media.hamshahrionline.ir/d/2025/02/23/4/5146226.jpg?ts=1740303136000', properties: 'طعم خاص و لوکس تیره و روشن' },
+  { category: 'میلک شیک ها', name: 'میلک شیک نسکافه', price: '220,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRjfHzuYlMIBTSH8zQPMrXW0Jg0GNwvtRZIUJ-_UOE5HQ&s=10', properties: 'بسیار انرژی‌بخش و مخصوص دوستداران قهوه' },
+  { category: 'میلک شیک ها', name: 'میلک شیک موزی', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjgjEZU4DU3lPYwC9JnOlGUnOm2Hgj99g-Ji680GIMSA&s=10', properties: 'بسیار خوش‌طعم و با طعم موز طبیعی' },
+  { category: 'میلک شیک ها', name: 'میلک شیک طالبی', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQhaJVPWjKgoqo3xjOpJLWjJ180JlvbAARCXw2S8BSjg&s=10', properties: 'بسیار خنک و با طعم دلپذیر طالبی' },
+  { category: 'میلک شیک ها', name: 'میلک شیک توت فرنگی', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXhSjP0nAYcnUFoDVAEJSw4Pk-C7df2lvEldFpOYeZjg&s=10', properties: 'بسیار خوش‌طعم و سرشار از ویتامین' },
+  { category: 'میلک شیک ها', name: 'میلک شیک انبه', price: '200,000', img: 'https://www.digikala.com/mag/wp-content/uploads/2025/06/mango-milkshake-recipe-2.jpg', properties: 'طعم استوایی و بسیار باطراوت' },
+  { category: 'میلک شیک ها', name: 'میلک شیک وانیل', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTL186OftarsiXq0ygXTjvFDLPeg8JFDYZLi90_CYlV0Q&s=10', properties: 'طعم ملایم و کلاسیک وانیل' },
+  { category: 'میلک شیک ها', name: 'میلک شیک میوه‌ای', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQJWzbHjc-Tu4VRaE9DXJh_GiT3ebss1S0XBjLtZ0Eem5oqufoxta4gnmr0&s=10', properties: 'ترکیبی از طعم‌های تازه و میوه‌ای' },
+  { category: 'میلک شیک ها', name: 'میلک شیک ویژه هلو', price: '220,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1dvsTYkbX1Wo4PaAWiHYohsGqmAk_--WN0agonYd9Fg&s=10', properties: 'ترکیبی خاص و بسیار خوش‌طعم' },
+  { category: 'نوشیدنی گرم', name: 'قهوه + طالبی', price: '90,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTRZjxnqOwGczVai62CTg58Nd5Q7xAhKiZcFfSHguv5eWxKqZzQ1sLEmJY&s=10', properties: 'ترکیبی خاص و متفاوت' },
+  { category: 'نوشیدنی گرم', name: 'کاپوچینو', price: '140,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQYzvuzMtBLCkN4MaknN4SaZP8JpBU-T_olfz5hRKa9fA&s=10', properties: 'بسیار کرمی و با کف غلیظ' },
+  { category: 'نوشیدنی گرم', name: 'نسکافه', price: '140,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAyMy-MX-H6Muu7V8YELIWiQ24sqpi06pezy77U5TmdQ&s=10', properties: 'بسیار انرژی‌بخش و خوش‌عطر' },
+  { category: 'نوشیدنی گرم', name: 'هات چاکلت', price: '150,000', img: 'https://rouhi.ir/wp-content/uploads/2024/10/%D9%87%D8%A7%D8%AA-%DA%86%D8%A7%DA%A9%D9%84%D8%AA.webp', properties: 'بسیار گرم و دلپذیر برای روزهای سرد' },
+  { category: 'نوشیدنی گرم', name: 'شیر کاکائو داغ', price: '130,000', img: 'https://parsiday.com/wp-content/uploads/2019/05/shir-kakauoo.jpg', properties: 'بسیار مقوی و آرام‌بخش' },
+  { category: 'نوشیدنی گرم', name: 'چای ماسالا', price: '170,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQMLt9KaZZFqOXKJPsCWG6jGsymMTyjEAMJyjyoQMYaBQ&s=10', properties: 'ترکیبی از ادویه‌های خوش‌عطر و خاص' },
+  { category: 'نوشیدنی گرم', name: 'آفوگاتو', price: '140,000', img: 'https://zarinbano.com/wp-content/uploads/%D8%B7%D8%B1%D8%B2-%D8%AA%D9%87%DB%8C%D9%87-%D8%A2%D9%81%D9%88%DA%AF%D8%A7%D8%AA%D9%88.jpg', properties: 'ترکیب جذاب بستنی و قهوه غلیظ' },
+  { category: 'نوشیدنی گرم', name: 'موکا', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQDT0zWXel4iYu1Jk_xcrb6H7RAPvE2N18vpM9vtCsxH0y21xZJFJ_3khDoF0z6S7RWpar26q2RuMpZi7A3i3RIshbWjsM1S-wY2o2RMA&s=10', properties: 'ترکیب بی‌نظیر قهوه و شکلات' },
+  { category: 'نوشیدنی گرم', name: 'هات پسته', price: '200,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTyP9TWvO3jJ1Qh8gOUtFtKAijtzgv47Y4RRBKcddMovA&s=10', properties: 'بسیار لوکس و با طعم پسته مخصوص' },
+  { category: 'نوشیدنی گرم', name: 'هات پینات', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQczeMA7sRiiSpUgOmBAjlgc62soq83GA8FiQ&s', properties: 'بسیار مقوی و سرشار از انرژی' },
+  { category: 'نوشیدنی گرم', name: 'دوبی چاکلت', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzxL5GBlKfl5WLf_XuLIb9DmXbvpzRy9EUiw&s', properties: 'شکلات خالص و بسیار غلیظ' },
+  { category: 'نوشیدنی گرم', name: 'لاته', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ7jClrDkG0wAQgTqWATu2vazyXehBUpw8xDyCE5R4L8Q&s=10', properties: 'بسیار نرم و با طعم ملایم شیر' },
+  { category: 'نوشیدنی گرم', name: 'شیر کاکائو سرد', price: '100,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSok5bRHReU2AJrXYGI4Nz-NeRnjf8nBsKan0QpVFTXQg&s=10', properties: 'بسیار خنک و لذت‌بخش' },
+  { category: 'کیک ها', name: 'سولی', price: '70,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR-UEGxduhUOJWRgc7YhEmGvJ2ovbKcL3ZQq219eAq2lQ&s', properties: 'بسیار نرم و خوش‌خوراک' },
+  { category: 'کیک ها', name: 'شکلاتی', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTJ7ZAasR84ueMJvebC6_jmM3vMBtkU-4Fp9v3A8__Zmw&s=10', properties: 'بسیار غنی و با طعم شکلات خالص' },
+  { category: 'کیک ها', name: 'هویج گردویی', price: '70,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiZb8lBqn7zt0VBBhxZau2ps1HnX-RTMYBiDNNxJE2JQ&s=10', properties: 'ترکیبی کلاسیک و بسیار مقوی' },
+  { category: 'کیک ها', name: 'شکلاتی خیس', price: '80,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSPmqoChpiidi8m32y4T8S_WBkKwEChMTJf7m2r09kN0LGrQu885y9_l0c&s=10', properties: 'بسیار لطیف و با بافت عالی' },
+  { category: 'کیک ها', name: 'کیک بستنی', price: '250,000', img: 'https://setare.com/files/fa/news/1395/6/8/39995_490.jpg', properties: 'ترکیبی فوق‌العاده خنک و لذیذ' },
+  { category: 'کیک ها', name: 'کروسان بستنی مینی', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQneu7hYXMHHeJaNS7o84xzuxOWEZf28F8Aa4cTJpiJgg&s=10', properties: 'بسیار خوش‌طعم و مناسب برای میان‌وعده' },
+  { category: 'کیک ها', name: 'کروسان نوتلا', price: '150,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSAl-G_ibegc4Mdu0H59y5zDtrnjjKJw3xhwrxg1H__cw&s=10', properties: 'ترکیبی ترد و لذیذ با شکلات نوتلا' },
+  { category: 'کیک ها', name: 'موچی', price: '110,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTebCAABeALICthwt85_0WT-a4JXcc-WCV9rXaRhMfJDQ&s=10', properties: 'شیرینی سنتی ژاپنی با بافت نرم و کشسان' },
+  { category: 'کیک ها', name: 'دونات', price: '', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSW98qEjJRPqwLyMmEf1jiNauQNPasuLa52OlRP-m94yg&s=10', properties: 'تازه، نرم و محبوب برای همراهی با قهوه' },
+    { category: 'افزودنی ها', name: 'بستنی سنتی', price: '50,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRh9NEIQScTOkV3fhvfjkLCuWe1tH_3D-LYE_Q1pIrSMQ&s', properties: 'بافت سنتی، اصیل و خوش‌طعم' },
+{ category: 'افزودنی ها', name: 'بستنی مغزدار', price: '60,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQgNUw8lK605cl0oEBgWdkifaNQGeYgaNsBug&s', properties: 'غنی از مغزیجات مقوی و خوشمزه' },
+{ category: 'افزودنی ها', name: 'بستنی میوه ای', price: '50,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQeIxr0F_bt-zPZduZ_EX-3-w_kFCqlaEhXw1_HHD8eRw&s=10', properties: 'تازه، خنک و با طعم طبیعی میوه' },
+{ category: 'افزودنی ها', name: 'اسلایس موز', price: '50,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQjfyjakpwe4BiWkRE52fkSqjSYQThcPcI6mvE-7p_pTw&s=10', properties: 'تکه‌های تازه و شیرین موز' },
+{ category: 'افزودنی ها', name: 'پنج مغز (۵۰ گرم)', price: '100,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRIi7P68_ee84EdhQBSO7CtNjCJQcGsrdhdug&s', properties: 'ترکیبی مقوی و انرژی‌بخش از مغزهای منتخب' },
+{ category: 'افزودنی ها', name: 'جنسینگ', price: '70,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTAagrNE7spdpqXrZfwtInuhxWikQxZlCzo2Iq6iM9K2g&s=10', properties: 'انرژی‌زا، مقوی و پرخاصیت' },
+{ category: 'افزودنی ها', name: 'خامه', price: '50,000', img: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkr4n0iv86VA_v0pTxyuRx5d0NpixulB7R8w1KiTSZKg&s=10', properties: 'لطیف، چرب و بی‌نهایت خوشمزه' },
+
+
+
+    
+    
+    
+    
+    ];
+    const nav = document.getElementById('category-nav');
+    const content = document.getElementById('menu-content');
+
+    categories.forEach((catObj, i) => {
+        const id = 'sec-' + i;
+        const btn = document.createElement('button');
+        btn.textContent = catObj.name;
+        btn.dataset.target = id;
+        btn.onclick = () => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        nav.appendChild(btn);
+
+        const section = document.createElement('section');
+        section.className = 'section';
+        section.id = id;
+        section.style.backgroundImage = `url('${catObj.bg}')`;
+
+        const title = document.createElement('h2');
+        title.className = 'section-title';
+        title.textContent = catObj.name;
+        section.appendChild(title);
+
+        const itemsInCat = allItems.filter(it => it.category === catObj.name);
+        const firstItemWithIngredients = itemsInCat.find(it => it.ingredients);
+
+        if (firstItemWithIngredients) {
+            const ingContainer = document.createElement('div');
+            ingContainer.className = 'ingredients-container';
+            ingContainer.innerHTML = `
+                <span class="ingredients-label">ترکیبات</span>
+                <span class="ingredients-title">ترکیبات معجون</span>
+                <div class="ingredients-list">${firstItemWithIngredients.ingredients}</div>
+            `;
+            section.appendChild(ingContainer);
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'items-grid';
+
+        if (itemsInCat.length === 0) {
+            grid.innerHTML = '<p class="empty">هنوز محصولی در این بخش ثبت نشده است</p>';
+        } else {
+            itemsInCat.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'menu-item';
+                div.style.transitionDelay = (index * 0.1) + 's';
+                
+                // رویداد کلیک برای باز شدن پنجره خواص
+                div.onclick = () => openModal(item);
+
+                div.innerHTML = `
+                    <img src="${item.img}" class="item-image" alt="${item.name}">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-price">${item.price}</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+        section.appendChild(grid);
+        content.appendChild(section);
+    });
+
+    // توابع کنترل پاپ‌آپ
+    function openModal(item) {
+        document.getElementById('modalImg').src = item.img;
+        document.getElementById('modalTitle').textContent = item.name;
+        document.getElementById('modalPrice').textContent = item.price;
+        document.getElementById('modalProps').textContent = item.properties || 'توضیحات یا خاصی برای این محصول ثبت نشده است.';
+        document.getElementById('itemModal').classList.add('active');
+    }
+
+    function closeModal(event) {
+        document.getElementById('itemModal').classList.remove('active');
+    }
+
+    function closeModalDirect() {
+        document.getElementById('itemModal').classList.remove('active');
+    }
+
+    // Intersection Observer برای انیمیشن و منوی چسبان
+    const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                const activeBtn = nav.querySelector(`button[data-target="${entry.target.id}"]`);
+                if (activeBtn) {
+                    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+                    activeBtn.classList.add('active');
+                    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+                const items = entry.target.querySelectorAll('.menu-item');
+                items.forEach(item => item.classList.add('visible'));
+            }
+        });
+    }, { threshold: 0.2 });
+
+    document.querySelectorAll('.section').forEach(sec => observer.observe(sec));
+</script>
+</body>
+</html>
