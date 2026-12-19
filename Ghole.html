@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ویتامینه هلو - چیدمان ثابت دو ستونه</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Tahoma', sans-serif;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* هدر اصلی */
+        .header-section {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .peach-icon {
+            font-size: 55px;
+            display: block;
+        }
+        .main-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        /* تیتر نارنجی بخش‌ها */
+        .section-header {
+            background-color: #ff8c00;
+            color: #000;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+            padding: 12px;
+            font-weight: bold;
+            font-size: 20px;
+            border-radius: 10px;
+            margin: 20px 0 10px 0;
+        }
+
+        /* شبکه محصولات - همیشه دو ستونه */
+        .product-grid {
+            display: grid;
+            /* قفل شدن روی دو ستون برای هر دستگاهی */
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 10px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* باکس هر محصول */
+        .product-item {
+            background-color: #151515;
+            border: 1px solid #2a2a2a;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        .product-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .product-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        .product-price {
+            font-size: 13px;
+            color: #4caf50;
+            font-weight: bold;
+        }
+
+        .product-desc {
+            font-size: 11px;
+            color: #aaa;
+            border-top: 1px solid #222;
+            padding-top: 5px;
+            line-height: 1.3;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- هدر -->
+    <div class="header-section">
+        <span class="peach-icon">🍑</span>
+        <div class="main-title">ویتامینه هلو</div>
+    </div>
+
+    <!-- بخش اول -->
+    <div class="section-header">پایه شیر پرچرب</div>
+    <div class="product-grid">
+        <!-- محصول ۱ -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر موز</span><span class="product-price">۱۲۰ تومان</span></div>
+            <div class="product-desc">تقویت سطح پوتاسیوم و تنظیم ضربان قلب</div>
+        </div>
+        <!-- محصول ۲ -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر پسته</span><span class="product-price">۱۹۰ تومان</span></div>
+            <div class="product-desc">بهبود سلامت عروق و کنترل کلسترول</div>
+        </div>
+        <!-- محصول ۳ -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر نارگیل</span><span class="product-price">۱۳۰ تومان</span></div>
+            <div class="product-desc">تنظیم الکترولیت‌ها و تقویت ایمنی بدن</div>
+        </div>
+        <!-- محصول ۴ -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر خرما</span><span class="product-price">۱۲۰ تومان</span></div>
+            <div class="product-desc">رفع کم‌خونی و تامین انرژی سریع</div>
+        </div>
+        <!-- ادامه محصولات را اینجا اضافه کنید... -->
+    </div>
+
+    <!-- بخش دوم -->
+    <div class="section-header">پایه شیر مخصوص</div>
+    <div class="product-grid">
+        <!-- محصول ۱ ویژه -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر موز ویژه</span><span class="product-price">۲۹۵ تومان</span></div>
+            <div class="product-desc">توصیه تخصصی ویژه</div>
+        </div>
+        <!-- محصول ۲ ویژه -->
+        <div class="product-item">
+            <div class="product-row"><span class="product-name">شیر پسته ویژه</span><span class="product-price">۳۱۵ تومان</span></div>
+            <div class="product-desc">توصیه تخصصی ویژه</div>
+        </div>
+        <!-- ادامه محصولات ویژه را اینجا اضافه کنید... -->
+    </div>
+
+</body>
+</html>
